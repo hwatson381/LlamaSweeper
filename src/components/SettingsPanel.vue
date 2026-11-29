@@ -250,6 +250,16 @@
             </div>
             <div class="setting-row q-mb-sm">
               <q-checkbox
+                v-model="statsShowZiniDiff"
+                label="Show ZiNi differences"
+              />
+              <SettingHelp
+                title="Show ZiNi differences"
+                description="Show the difference between total clicks and ZiNi next to each ZiNi stat"
+              />
+            </div>
+            <div class="setting-row q-mb-sm">
+              <q-checkbox
                 v-model="statsShowStnb"
                 label="Show STNB for standard sizes"
               />
@@ -1025,6 +1035,7 @@ import {
   statsShowThrp,
   statsShowRqp,
   statsShowCorr,
+  statsShowZiniDiff,
   settingsModal,
   chordingButtons,
   zeroStart,

@@ -64,7 +64,9 @@
         v-if="
           analyseAlgorithm === 'chainzini' ||
           analyseAlgorithm === 'incexzini' ||
-          analyseAlgorithm === 'doms'
+          analyseAlgorithm === 'doms' ||
+          analyseAlgorithm === 'womzini' ||
+          analyseAlgorithm === 'womzinifix'
         "
       >
         <q-separator />
@@ -219,6 +221,14 @@
               label="Forbid moves"
             />
             -->
+            <q-checkbox
+              v-if="
+                analyseAlgorithm === 'womzini' ||
+                analyseAlgorithm === 'womzinifix'
+              "
+              v-model="analyseDisableWomHziniOverride"
+              label="Disable replacing with HZiNi when HZiNi < ZiNi"
+            />
           </div>
           <p v-if="analyseAlgorithm === 'doms'" class="text-info q-mb-none">
             Deterministically Optimal Minesweeper Solver (DOMS) is an algorithm
@@ -256,6 +266,7 @@ import {
   analyseDeepType,
   analyseDeepIterations,
   analyseVisualise,
+  analyseDisableWomHziniOverride,
   analyseDomsMaxStates,
   analyseDomsVisualise,
   analyseDomsRandomState,

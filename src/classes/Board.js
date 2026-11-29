@@ -758,6 +758,7 @@ class Board {
     //Stats ZiNi paths only cover the board left after the start squares, so show the start first
     //(done after reordering as that drops special clicks)
     if (
+      replayToInit !== "zini-explore-replay" &&
       this.stats.initialState !== null &&
       ["8-way", "gzini", "hzini", "chainzini", "deepchain"].includes(
         replayToInit

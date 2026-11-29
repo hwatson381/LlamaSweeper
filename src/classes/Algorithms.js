@@ -1526,7 +1526,11 @@ class Algorithms {
   }
 
   //Note - wom zini has a off-by-one error with handling premiums for opening edges
-  static calcWomZiniAndHZini(mines, applyOpeningEdgeCorrection = false) {
+  static calcWomZiniAndHZini(
+    mines,
+    applyOpeningEdgeCorrection = false,
+    disableHziniOverride = false
+  ) {
     const preprocessedData =
       this.getNumbersArrayAndOpeningLabelsAndPreprocessedOpenings(mines);
 
@@ -1571,7 +1575,7 @@ class Algorithms {
     //console.log('hzini clicks below');
     //console.log(hziniClicks)
 
-    if (zini > hzini) {
+    if (zini > hzini && !disableHziniOverride) {
       //console.log('reducing zini to be equal to hzini');
       zini = hzini;
       ziniClicks = structuredClone(hziniClicks);

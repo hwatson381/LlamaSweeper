@@ -13,6 +13,7 @@ import {
   analyseDeepType,
   analyseDeepIterations,
   analyseVisualise,
+  analyseDisableWomHziniOverride,
   analyseForbid,
   analyseDomsMaxStates,
   analyseDomsVisualise,
@@ -1366,7 +1367,8 @@ class ZiniExplore {
         synchronousZiniActive.value = true;
         this.classicPath = Algorithms.calcWomZiniAndHZini(
           this.board.mines,
-          false
+          false,
+          analyseDisableWomHziniOverride.value
         ).womZini.clicks;
         analyseLastAlgorithm.value = "WoM L ZiNi";
         setTimeout(() => (synchronousZiniActive.value = false), 100);
@@ -1375,7 +1377,8 @@ class ZiniExplore {
         synchronousZiniActive.value = true;
         this.classicPath = Algorithms.calcWomZiniAndHZini(
           this.board.mines,
-          true
+          true,
+          analyseDisableWomHziniOverride.value
         ).womZini.clicks;
         analyseLastAlgorithm.value = "WoM L ZiNi Improved";
         setTimeout(() => (synchronousZiniActive.value = false), 100);

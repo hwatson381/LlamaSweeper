@@ -622,7 +622,3 @@ Can we do something in zini explorer (or similar) that allows doing logically gu
 handlePageScroll has a line
 const touchIdentifier = touch.identifier;
 But ongoingTouches doesn't store the identifier in this way (instead it uses it as the key of the map)
-
-For flag toggle on openings -
-Is the flash good or do we need to have sound or similar (maybe question for Skier)
-Try red/white flash to see if it works better? And maybe have setting to disable

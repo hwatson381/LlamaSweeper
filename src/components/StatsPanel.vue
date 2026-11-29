@@ -187,19 +187,53 @@
         RQP: {{ statsObject.rqp }}
       </div>
       <div v-if="statsShow8Way">
-        ZiNi (8-way): {{ statsObject.eightZini ?? "-" }}
+        ZiNi (8-way): {{ statsObject.eightZini ?? "-"
+        }}<span
+          v-if="canShowZiniDiff(statsObject.eightZini)"
+          :class="['zini-diff', ziniDiffColourClass(statsObject.eightZini)]"
+          >{{ toZiniDiffString(statsObject.eightZini) }}</span
+        >
       </div>
-      <div v-if="statsShowGZini">G.ZiNi: {{ statsObject.gZini ?? "-" }}</div>
-      <div v-if="statsShowHZini">H.ZiNi: {{ statsObject.hZini ?? "-" }}</div>
+      <div v-if="statsShowGZini">
+        G.ZiNi: {{ statsObject.gZini ?? "-"
+        }}<span
+          v-if="canShowZiniDiff(statsObject.gZini)"
+          :class="['zini-diff', ziniDiffColourClass(statsObject.gZini)]"
+          >{{ toZiniDiffString(statsObject.gZini) }}</span
+        >
+      </div>
+      <div v-if="statsShowHZini">
+        H.ZiNi: {{ statsObject.hZini ?? "-"
+        }}<span
+          v-if="canShowZiniDiff(statsObject.hZini)"
+          :class="['zini-diff', ziniDiffColourClass(statsObject.hZini)]"
+          >{{ toZiniDiffString(statsObject.hZini) }}</span
+        >
+      </div>
       <div v-if="statsShowChain">
-        ZiNi (100chain): {{ statsObject.chainZini ?? "-" }}
+        ZiNi (100chain): {{ statsObject.chainZini ?? "-"
+        }}<span
+          v-if="canShowZiniDiff(statsObject.chainZini)"
+          :class="['zini-diff', ziniDiffColourClass(statsObject.chainZini)]"
+          >{{ toZiniDiffString(statsObject.chainZini) }}</span
+        >
       </div>
       <div v-if="statsShowWomZini && !statsObject.attributes.partialBoard">
         L ZiNi (WoM):
         <template v-if="statsObject.womZini !== null">
-          {{ statsObject.womZini }}
+          {{ statsObject.womZini
+          }}<span
+            v-if="canShowZiniDiff(statsObject.womZini)"
+            :class="['zini-diff', ziniDiffColourClass(statsObject.womZini)]"
+            >{{ toZiniDiffString(statsObject.womZini) }}</span
+          >
           <template v-if="statsShowWomZiniFix">
-            | i: {{ statsObject.cWomZini }}</template
+            | i: {{ statsObject.cWomZini
+            }}<span
+              v-if="canShowZiniDiff(statsObject.cWomZini)"
+              :class="['zini-diff', ziniDiffColourClass(statsObject.cWomZini)]"
+              >{{ toZiniDiffString(statsObject.cWomZini) }}</span
+            ></template
           >
         </template>
         <span v-else-if="statsObject.total3bv < 500">-</span>
@@ -214,7 +248,12 @@
       <div v-if="statsShowWomZini && !statsObject.attributes.partialBoard">
         H.ZiNi (WoM):
         <template v-if="statsObject.womHzini !== null">
-          {{ statsObject.womHzini }}
+          {{ statsObject.womHzini
+          }}<span
+            v-if="canShowZiniDiff(statsObject.womHzini)"
+            :class="['zini-diff', ziniDiffColourClass(statsObject.womHzini)]"
+            >{{ toZiniDiffString(statsObject.womHzini) }}</span
+          >
         </template>
         <span v-else-if="statsObject.total3bv < 500">-</span>
         <span
@@ -228,7 +267,12 @@
       <div>
         ZiNi (DeepChain):
         <template v-if="statsObject.deepZini !== null">
-          {{ statsObject.deepZini }}
+          {{ statsObject.deepZini
+          }}<span
+            v-if="canShowZiniDiff(statsObject.deepZini)"
+            :class="['zini-diff', ziniDiffColourClass(statsObject.deepZini)]"
+            >{{ toZiniDiffString(statsObject.deepZini) }}</span
+          >
         </template>
         <span
           v-else-if="!ziniRunnerActive"
@@ -516,6 +560,10 @@ body.body--dark #eff-stat.excellent-eff {
   background-color: #e0e0e0;
 }
 
+.zini-diff {
+  font-size: 10px;
+}
+
 body.body--dark .stats-click-table-container {
   background-color: #616161;
 }
@@ -536,6 +584,7 @@ import {
   statsShowThrp,
   statsShowRqp,
   statsShowCorr,
+  statsShowZiniDiff,
   variant,
   excellentEff,
   ziniRunnerActive,
@@ -550,4 +599,30 @@ defineOptions({
 
 const game = inject("game");
 const showStatsClicksTable = ref(false);
+
+function toZiniDiffString(val) {
+  //Outputs the zini diff text such as " (+2)"
+
+  const totalClicks = statsObject.value.clicks?.total;
+  if (!Number.isFinite(totalClicks) || !Number.isFinite(val)) {
+    return "";
+  }
+  let diff = totalClicks - val;
+  return diff >= 0 ? ` (+${diff})` : ` (${diff})`;
+}
+
+function canShowZiniDiff(val) {
+  return (
+    Number.isFinite(val) &&
+    statsShowZiniDiff.value &&
+    statsObject.value.isWonGame === true &&
+    variant.value !== "mean openings"
+  );
+}
+
+function ziniDiffColourClass(val) {
+  const diff = statsObject.value.clicks?.total - val;
+
+  return diff <= 0 ? "text-positive" : "text-grey-7";
+}
 </script>

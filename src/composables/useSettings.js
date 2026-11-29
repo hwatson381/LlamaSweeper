@@ -74,6 +74,7 @@ let statsShowStnb = useLocalStorage("ls_statsShowStnb", true);
 let statsShowThrp = useLocalStorage("ls_statsShowThrp", true);
 let statsShowRqp = useLocalStorage("ls_statsShowRqp", true);
 let statsShowCorr = useLocalStorage("ls_statsShowCorr", true);
+let statsShowZiniDiff = useLocalStorage("ls_statsShowZiniDiff", false);
 
 let settingsModal = ref(false);
 let filtersModal = ref(false);
@@ -493,6 +494,7 @@ let analyseHistoryRewrite = ref(true);
 let analyseDeepType = ref("separate");
 let analyseDeepIterations = ref(5);
 let analyseVisualise = ref(true);
+let analyseDisableWomHziniOverride = ref(false);
 let analyseForbid = ref(false);
 let analyseDomsMaxStates = ref(2000000);
 let analyseDomsVisualise = ref(true);
@@ -706,6 +708,7 @@ export {
   statsShowThrp,
   statsShowRqp,
   statsShowCorr,
+  statsShowZiniDiff,
   settingsModal,
   filtersModal,
   variantsHelpModal,
@@ -860,6 +863,7 @@ export {
   analyseDeepType,
   analyseDeepIterations,
   analyseVisualise,
+  analyseDisableWomHziniOverride,
   analyseForbid,
   analyseDomsMaxStates,
   analyseDomsVisualise,
