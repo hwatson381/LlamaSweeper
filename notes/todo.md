@@ -622,3 +622,13 @@ Can we do something in zini explorer (or similar) that allows doing logically gu
 handlePageScroll has a line
 const touchIdentifier = touch.identifier;
 But ongoingTouches doesn't store the identifier in this way (instead it uses it as the key of the map)
+
+Consider having llama svg next to "board editor" and "zini explorer" in the "open in" options
+
+Addings DOMS stats -
+DOMS "watch" replay order looks weird
+
+Add to external resources page:
+https://sigmasagittari.github.io/mss-engine/
+
+Review DOMS performance notes

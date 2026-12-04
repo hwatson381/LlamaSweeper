@@ -1049,6 +1049,21 @@ class Algorithms {
     }
   }
 
+  //Naive guess at whether DOMS would hit its default max states (2 million), based on the minimum dimension and 3bv density
+  static isLikelyTooLargeForDoms(mines, bbbv = Algorithms.calc3bv(mines)) {
+    const width = mines.length;
+    const height = mines[0].length;
+    const minimumDimension = Math.min(width, height);
+    const bbbvDensity = bbbv / (width * height);
+
+    return (
+      (minimumDimension >= 22 && bbbvDensity >= 0.3) ||
+      (minimumDimension >= 25 && bbbvDensity >= 0.27) ||
+      (minimumDimension >= 27 && bbbvDensity >= 0.2) ||
+      minimumDimension >= 30
+    );
+  }
+
   static calc3bv(mines, tilesArray = false, preprocessedData = false) {
     // Basic idea = generate grid of numbers
     // Do flood fill with the zeros - this will label openings and find which squares touch which openings

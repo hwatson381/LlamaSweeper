@@ -1,8 +1,10 @@
 import CONSTANTS from "src/includes/Constants";
 import playSound from "src/includes/Sounds";
+import Algorithms from "./Algorithms";
 
 import {
   statsRunDeepChain,
+  statsRunDoms,
   chordingButtons,
   flagToggleShowReset,
   flagToggleLocationClass,
@@ -639,13 +641,7 @@ class BoardActions {
     this.board.boardRenderer.clearTimerTimeout();
     this.board.integerTimer = Math.floor(finalTime);
     this.board.calculateAndDisplayStats(false);
-    if (
-      (this.board.variant === "eff boards" &&
-        statsRunDeepChain.value === "eff always") ||
-      statsRunDeepChain.value === "any always"
-    ) {
-      this.board.stats.lateCalcDeepChainZini();
-    }
+    this.autoRunSlowZinis(false);
     const progressOver75Percent =
       this.board.stats.solved3bv / this.board.stats.bbbv >= 0.75;
     this.flagToggleShowReset(progressOver75Percent ? 350 : 250);
@@ -693,14 +689,40 @@ class BoardActions {
     this.board.boardRenderer.clearTimerTimeout();
     this.board.integerTimer = Math.floor(finalTime);
     this.board.calculateAndDisplayStats(true);
-    if (
-      (this.board.variant === "eff boards" &&
-        ["eff win", "eff always"].includes(statsRunDeepChain.value)) ||
-      ["any win", "any always"].includes(statsRunDeepChain.value)
-    ) {
-      this.board.stats.lateCalcDeepChainZini();
-    }
+    this.autoRunSlowZinis(true);
     this.flagToggleShowReset(450);
+  }
+
+  //Run settings are "eff win", "eff always", "any win", "any always" or "never"/"hidden"
+  shouldAutoRun(runSetting, isWin) {
+    const isEffBoards = this.board.variant === "eff boards";
+    switch (runSetting) {
+      case "eff win":
+        return isEffBoards && isWin;
+      case "eff always":
+        return isEffBoards;
+      case "any win":
+        return isWin;
+      case "any always":
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  autoRunSlowZinis(isWin) {
+    const stats = this.board.stats;
+    if (this.shouldAutoRun(statsRunDeepChain.value, isWin)) {
+      stats.lateCalcDeepChainZini();
+    }
+    //Huge boards would likely exceed DOMS max states, so they are left for a manual run
+    if (
+      this.shouldAutoRun(statsRunDoms.value, isWin) &&
+      stats.initialState === null &&
+      !Algorithms.isLikelyTooLargeForDoms(stats.mines, stats.bbbv)
+    ) {
+      stats.lateCalcDomsZini();
+    }
   }
 
   markRemainingFlags() {

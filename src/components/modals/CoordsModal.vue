@@ -29,6 +29,14 @@
             game.board.boardRenderer.drawBorders();
             game.board.boardRenderer.drawCoords();
           "
+        /><br />
+        <q-checkbox
+          v-model="coordsOnAllBorders"
+          label="Show on all borders"
+          @update:model-value="
+            game.board.boardRenderer.drawBorders();
+            game.board.boardRenderer.drawCoords();
+          "
         />
       </q-card-section>
 
@@ -53,6 +61,7 @@ import {
   coordsUseLetters,
   coordsUseInvertedY,
   coordsUseZeroIndexing,
+  coordsOnAllBorders,
 } from "src/composables/useSettings";
 
 defineOptions({

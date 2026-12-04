@@ -46,7 +46,6 @@ import {
   flagToggleShowReset,
   replayIsShown,
   reorderZini,
-  ziniRunnerActive,
   chordingButtons,
   analyseLastAlgorithm,
 } from "src/composables/useSettings";
@@ -190,10 +189,10 @@ class Board {
     this.blasted = false;
     this.openedTiles = 0;
     if (this.ziniExplore) {
-      this.ziniExplore.killDeepChainZiniRunner();
+      this.ziniExplore.killZiniRunner();
     }
     if (this.stats) {
-      this.stats.killDeepChainZiniRunner();
+      this.stats.killZiniRunners();
     }
     if (statsWorkerManager) {
       statsWorkerManager.incrementStatsLock();
@@ -549,7 +548,7 @@ class Board {
       //isCurrentlyEditModeDisplay.value = true; //commented out as gets set from resetBoard
       this.resetBoard(true); //force a harder reset as if we were switching variants
     } else if (this.variant === "zini explorer") {
-      this.ziniExplore.killDeepChainZiniRunner(); //just in case
+      this.ziniExplore.killZiniRunner(); //just in case
       this.editingZiniBoard = true;
       //this.gameStage = "edit"; //commented out as gets set from resetBoard
       //isCurrentlyEditModeDisplay.value = true; //commented out as gets set from resetBoard
@@ -581,7 +580,7 @@ class Board {
     if (this.variant === "board editor") {
       throw new Error("Analyse mode not available on board editor");
     } else if (this.variant === "zini explorer") {
-      this.ziniExplore.killDeepChainZiniRunner(); //just in case
+      this.ziniExplore.killZiniRunner(); //just in case
       this.boardEdit.commitSession();
       this.editingZiniBoard = false;
       this.gameStage = "analyse";
@@ -709,6 +708,17 @@ class Board {
         };
         isReorderableZini = true;
         break;
+      case "doms":
+        if (this.stats.domsZini === null) {
+          throw new Error("DOMS should already be set");
+        }
+        replayParams = {
+          clicks: this.stats.domsZiniPath,
+          board: this,
+          forceSteppy: true,
+        };
+        isReorderableZini = true;
+        break;
       case "compare":
         let compareReplay = CompareReplay.generate(
           this.mines,
@@ -787,9 +797,7 @@ class Board {
       this.replay.pause();
     }
 
-    if (ziniRunnerActive.value) {
-      this.stats.killDeepChainZiniRunner();
-    }
+    this.stats?.killZiniRunners();
 
     if (this.boardHint.hintActive) {
       this.boardHint.hideHint(true);
@@ -809,6 +817,16 @@ class Board {
       });
     } else {
       this.initReplay("deepchain");
+    }
+  }
+
+  initOrPrepareDomsReplay() {
+    if (this.stats.domsZini === null) {
+      this.stats.lateCalcDomsZini(() => {
+        this.initReplay("doms");
+      });
+    } else {
+      this.initReplay("doms");
     }
   }
 
@@ -917,7 +935,7 @@ class Board {
       return false;
     }
 
-    this.ziniExplore.killDeepChainZiniRunner(); //just in case
+    this.ziniExplore.killZiniRunner(); //just in case
     this.ziniExplorerMines = pttMines;
 
     if (clickPathOrFalse) {
@@ -937,25 +955,10 @@ class Board {
 
       //Very hacky, but this is needed for switching to analyse mode as if this runs immediately then this.variant won't be defined
       setTimeout(() => {
-        const width = this.ziniExplorerMines.length;
-        const height = this.ziniExplorerMines[0].length;
-
         this.switchToAnalyseMode(true);
 
         //Run either DeepChain or DOMS depending on whether max states = 2 million is likely to be hit
-        //A naive check is using the minimum dimension of the board.
-        const minimumDimension = Math.min(width, height);
-
-        const bbv = Algorithms.calc3bv(this.ziniExplorerMines);
-
-        const bbvDensity = bbv / (width * height);
-
-        if (
-          (minimumDimension >= 22 && bbvDensity >= 0.3) ||
-          (minimumDimension >= 25 && bbvDensity >= 0.27) ||
-          (minimumDimension >= 27 && bbvDensity >= 0.2) ||
-          minimumDimension >= 30
-        ) {
+        if (Algorithms.isLikelyTooLargeForDoms(this.ziniExplorerMines)) {
           //DeepChain
           this.ziniExplore.runDefaultAlgorithm(false);
         } else {

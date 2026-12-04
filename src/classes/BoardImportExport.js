@@ -189,7 +189,7 @@ class BoardImportExport {
     if (this.board.variant === "board editor") {
       this.board.setBoardEditorMines(pttMines, pttStart);
     } else if (this.board.variant === "zini explorer") {
-      this.board.ziniExplore.killDeepChainZiniRunner(); //just in case
+      this.board.ziniExplore.killZiniRunner(); //just in case
       this.board.ziniExplorerMines = pttMines;
       this.board.ziniExplore.clearCurrentPath();
     }
@@ -229,7 +229,7 @@ class BoardImportExport {
     if (this.board.variant === "board editor") {
       this.board.setBoardEditorMines(mbfMines);
     } else if (this.board.variant === "zini explorer") {
-      this.board.ziniExplore.killDeepChainZiniRunner(); //just in case
+      this.board.ziniExplore.killZiniRunner(); //just in case
       this.board.ziniExplorerMines = mbfMines;
       this.board.ziniExplore.clearCurrentPath();
     }

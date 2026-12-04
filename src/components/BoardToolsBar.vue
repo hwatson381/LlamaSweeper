@@ -1,6 +1,7 @@
 <template>
   <div class="flex q-ma-md" style="gap: 10px">
     <q-btn
+      v-if="!hideHintButton"
       @click="game.board.boardHint.toggleHint()"
       color="secondary"
       icon="percent"
@@ -43,6 +44,7 @@ import {
   quickPaintMinimalMode,
   quickPaintHelpModal,
   isCurrentlyEditModeDisplay,
+  hideHintButton,
 } from "src/composables/useSettings";
 
 defineOptions({

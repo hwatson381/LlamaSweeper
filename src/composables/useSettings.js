@@ -1,6 +1,6 @@
 //See useCoordssettings, but put EVERYTHING in here.
 
-import { ref, computed, watchEffect } from "vue";
+import { ref, reactive, computed, watchEffect } from "vue";
 import { useLocalStorage, useSessionStorage } from "@vueuse/core";
 import Utils from "src/classes/Utils";
 import { isWasmAvailable, wasmReadySettled } from "src/classes/RustWasm";
@@ -24,7 +24,7 @@ let statsObject = ref({
   bbbvs: null,
   eff: null,
   maxEff: null,
-  deepMaxEff: null,
+  strongMaxEff: null, //Max eff from the slow ZiNis (DeepChain/DOMS), shown alongside maxEff
   clicks: {
     total: null,
     effective: null,
@@ -50,6 +50,8 @@ let statsObject = ref({
   pttaLink: null,
   optimalZiNiLink: null,
   deepZini: null,
+  domsZini: null,
+  domsError: false,
   stnb: null,
   thrp: null,
   rqp: null,
@@ -70,6 +72,7 @@ let statsShowWomZini = useLocalStorage("ls_statsShowWomZini", true);
 let statsShowWomZiniFix = useLocalStorage("ls_statsShowWomZiniFix", true);
 let statsShowMaxEff = useLocalStorage("ls_statsShowMaxEff", true);
 let statsRunDeepChain = useLocalStorage("ls_statsRunDeepChain", "eff win");
+let statsRunDoms = useLocalStorage("ls_statsRunDoms", "eff win");
 let statsShowStnb = useLocalStorage("ls_statsShowStnb", true);
 let statsShowThrp = useLocalStorage("ls_statsShowThrp", true);
 let statsShowRqp = useLocalStorage("ls_statsShowRqp", true);
@@ -126,6 +129,7 @@ let coordsModal = ref(false);
 let coordsUseLetters = useLocalStorage("ls_coordsUseLetters", true);
 let coordsUseInvertedY = useLocalStorage("ls_coordsUseInvertedY", true);
 let coordsUseZeroIndexing = useLocalStorage("ls_coordsUseZeroIndexing", false);
+let coordsOnAllBorders = useLocalStorage("ls_coordsOnAllBorders", false);
 
 //Dimensions for border
 let boardHorizontalPadding = computed(() => {
@@ -221,6 +225,7 @@ let autoHintTime = useLocalStorage("ls_autoHintTime", 5);
 let autoHintDelay = useLocalStorage("ls_autoHintDelay", 0); //ms to linger on mines before showing hint. 0 = instant (sync)
 let autoHintVariants = useLocalStorage("ls_autoHintVariants", "not eff boards");
 let autoHintBackdrop = useLocalStorage("ls_autoHintBackdrop", "no mines"); //numbers, mines, no mines, minimal
+let hideHintButton = useLocalStorage("ls_hideHintButton", false);
 
 let begEffPreset = useLocalStorage("ls_begEffPreset", "200");
 let begEffOptions = Object.freeze(["200", "210", "225", "custom"]);
@@ -560,15 +565,27 @@ watchEffect(() => {
   }
 });
 let runZiniAlgorithmModal = ref(false);
-let ziniRunnerActive = ref(false);
 let synchronousZiniActive = ref(false);
-let ziniRunnerTitle = ref("Running DeepChain ZiNi");
-let ziniRunnerExpectedDuration = ref("calculating...");
-let ziniRunnerExpectedFinishTime = ref("calculating...");
-let ziniRunnerIterationsDisplay = ref("");
-let ziniRunnerCandidatesDisplay = ref("");
-let ziniRunnerStatesDisplay = ref("");
-let ziniRunnerPercentageProgress = ref("0%");
+
+//Progress display for a ZiniWorkerRunner. Each runner slot gets its own so they can run at the same time.
+function createZiniRunnerState() {
+  return reactive({
+    active: false,
+    title: "",
+    expectedDuration: "calculating...",
+    expectedFinishTime: "calculating...",
+    iterations: "",
+    candidates: "",
+    states: "",
+    percentageProgress: "0%",
+  });
+}
+function resetZiniRunnerState(state) {
+  Object.assign(state, createZiniRunnerState());
+}
+let ziniExploreRunnerState = createZiniRunnerState();
+let statsDeepChainRunnerState = createZiniRunnerState();
+let statsDomsRunnerState = createZiniRunnerState();
 
 let keyboardClickOpenOnKeyDown = useLocalStorage(
   "ls_keyboardClickOpenOnKeyDown",
@@ -681,15 +698,10 @@ function resetTransientSettings() {
   analyseEff.value = 0;
   analyseLastAlgorithm.value = "Custom";
 
-  ziniRunnerActive.value = false;
   synchronousZiniActive.value = false;
-  ziniRunnerTitle.value = "Running DeepChain ZiNi";
-  ziniRunnerExpectedDuration.value = "calculating...";
-  ziniRunnerExpectedFinishTime.value = "calculating...";
-  ziniRunnerIterationsDisplay.value = "";
-  ziniRunnerCandidatesDisplay.value = "";
-  ziniRunnerStatesDisplay.value = "";
-  ziniRunnerPercentageProgress.value = "0%";
+  resetZiniRunnerState(ziniExploreRunnerState);
+  resetZiniRunnerState(statsDeepChainRunnerState);
+  resetZiniRunnerState(statsDomsRunnerState);
 }
 
 export {
@@ -704,6 +716,7 @@ export {
   statsShowWomZiniFix,
   statsShowMaxEff,
   statsRunDeepChain,
+  statsRunDoms,
   statsShowStnb,
   statsShowThrp,
   statsShowRqp,
@@ -733,6 +746,7 @@ export {
   coordsUseLetters,
   coordsUseInvertedY,
   coordsUseZeroIndexing,
+  coordsOnAllBorders,
   boardHorizontalPadding,
   boardTopPadding,
   boardBottomPadding,
@@ -756,6 +770,7 @@ export {
   autoHintDelay,
   autoHintVariants,
   autoHintBackdrop,
+  hideHintButton,
   begEffPreset,
   begEffOptions,
   begEffCustom,
@@ -880,15 +895,11 @@ export {
   analyseHiddenStyle,
   analyseAlgorithmScopeOptions,
   runZiniAlgorithmModal,
-  ziniRunnerActive,
   synchronousZiniActive,
-  ziniRunnerTitle,
-  ziniRunnerExpectedDuration,
-  ziniRunnerExpectedFinishTime,
-  ziniRunnerIterationsDisplay,
-  ziniRunnerCandidatesDisplay,
-  ziniRunnerStatesDisplay,
-  ziniRunnerPercentageProgress,
+  resetZiniRunnerState,
+  ziniExploreRunnerState,
+  statsDeepChainRunnerState,
+  statsDomsRunnerState,
   keyboardClickOpenOnKeyDown,
   keyboardClickDigKey,
   keyboardClickFlagKey,

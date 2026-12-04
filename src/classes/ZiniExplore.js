@@ -2,7 +2,7 @@ import CONSTANTS from "src/includes/Constants";
 import Algorithms from "./Algorithms";
 import { Dialog } from "quasar";
 import ChainZini from "./ChainZini";
-import DeepChainZiniRunner from "./DeepChainZiniRunner";
+import ZiniWorkerRunner from "./ZiniWorkerRunner";
 import {
   analyseDisplayMode,
   analyseAlgorithm,
@@ -27,7 +27,7 @@ import {
   analyse3bv,
   analyseEff,
   analyseShowPremiums,
-  ziniRunnerActive,
+  ziniExploreRunnerState,
   synchronousZiniActive,
   replayIsShown,
 } from "src/composables/useSettings";
@@ -46,7 +46,7 @@ class ZiniExplore {
   }
 
   handleZiniExploreClick(tileX, tileY, isDigInput, isFlagInput) {
-    if (ziniRunnerActive.value || synchronousZiniActive.value) {
+    if (ziniExploreRunnerState.active || synchronousZiniActive.value) {
       //Block click if we are in the middle of computing zini
       return;
     }
@@ -1550,7 +1550,7 @@ class ZiniExplore {
   }
 
   runInclusionExclusionZini(useRefs = true, runFromCurrentIfDefault = false) {
-    this.killDeepChainZiniRunner(); //just in case it is already running
+    this.killZiniRunner(); //just in case it is already running
 
     let scope = runFromCurrentIfDefault ? "current" : "beginning";
     let rewrite = false;
@@ -1589,7 +1589,9 @@ class ZiniExplore {
     );
 
     if (scope === "beginning") {
-      this.ziniRunner = new DeepChainZiniRunner(
+      this.ziniRunner = new ZiniWorkerRunner(
+        "deepchain",
+        ziniExploreRunnerState,
         {
           mines: this.board.mines,
           analysisType: deepType,
@@ -1624,7 +1626,9 @@ class ZiniExplore {
         this.board.mines,
         rewrite
       );
-      this.ziniRunner = new DeepChainZiniRunner(
+      this.ziniRunner = new ZiniWorkerRunner(
+        "deepchain",
+        ziniExploreRunnerState,
         {
           mines: this.board.mines,
           initialRevealedStates,
@@ -1659,7 +1663,7 @@ class ZiniExplore {
     const DEFAULT_MAX_STATES = 2000000;
     const UPPER_BOUND_MAX_STATES = 20000000;
 
-    this.killDeepChainZiniRunner(); //just in case it is already running
+    this.killZiniRunner(); //just in case it is already running
 
     let maxStates = useRefs ? analyseDomsMaxStates.value : DEFAULT_MAX_STATES;
     const visualise = useRefs ? analyseDomsVisualise.value : true;
@@ -1700,7 +1704,9 @@ class ZiniExplore {
 
     this.classicPathBeforeRun = structuredClone(this.classicPath);
 
-    this.ziniRunner = new DeepChainZiniRunner(
+    this.ziniRunner = new ZiniWorkerRunner(
+      "doms",
+      ziniExploreRunnerState,
       {
         width,
         height,
@@ -1738,12 +1744,11 @@ class ZiniExplore {
           });
         },
       },
-      true,
-      "doms"
+      true
     );
   }
 
-  killDeepChainZiniRunner() {
+  killZiniRunner() {
     if (this.ziniRunner) {
       this.ziniRunner.killWorker();
       this.classicPath = structuredClone(this.classicPathBeforeRun);

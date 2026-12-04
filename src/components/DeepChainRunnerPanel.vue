@@ -1,20 +1,21 @@
 <template>
   <q-card square style="float: left; margin-bottom: 10px">
     <q-card-section>
-      <span class="text-h6">{{ ziniRunnerTitle }}</span
+      <span class="text-h6">{{ ziniExploreRunnerState.title }}</span
       ><br />
-      Expected Duration: {{ ziniRunnerExpectedDuration }}<br />
-      Expected Finish Time: {{ ziniRunnerExpectedFinishTime }}<br />
-      <template v-if="ziniRunnerIterationsDisplay">
-        {{ ziniRunnerIterationsDisplay }}<br />
+      Expected Duration: {{ ziniExploreRunnerState.expectedDuration }}<br />
+      Expected Finish Time: {{ ziniExploreRunnerState.expectedFinishTime
+      }}<br />
+      <template v-if="ziniExploreRunnerState.iterations">
+        {{ ziniExploreRunnerState.iterations }}<br />
       </template>
-      <template v-if="ziniRunnerCandidatesDisplay">
-        Candidates: {{ ziniRunnerCandidatesDisplay }}<br />
-        States: {{ ziniRunnerStatesDisplay }}<br />
+      <template v-if="ziniExploreRunnerState.candidates">
+        Candidates: {{ ziniExploreRunnerState.candidates }}<br />
+        States: {{ ziniExploreRunnerState.states }}<br />
       </template>
       <br />
       <q-btn
-        @click="game.board.ziniExplore.killDeepChainZiniRunner()"
+        @click="game.board.ziniExplore.killZiniRunner()"
         color="negative"
         label="Cancel"
       ></q-btn>
@@ -23,14 +24,7 @@
 </template>
 
 <script setup>
-import {
-  ziniRunnerTitle,
-  ziniRunnerExpectedDuration,
-  ziniRunnerExpectedFinishTime,
-  ziniRunnerIterationsDisplay,
-  ziniRunnerCandidatesDisplay,
-  ziniRunnerStatesDisplay,
-} from "src/composables/useSettings";
+import { ziniExploreRunnerState } from "src/composables/useSettings";
 
 defineOptions({
   name: "DeepChainRunnerPanel",

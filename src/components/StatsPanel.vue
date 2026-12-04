@@ -95,8 +95,9 @@
           <span
             :style="{
               'text-decoration':
-                statsObject.deepMaxEff !== null &&
-                parseInt(statsObject.deepMaxEff) > parseInt(statsObject.maxEff)
+                statsObject.strongMaxEff !== null &&
+                parseInt(statsObject.strongMaxEff) >
+                  parseInt(statsObject.maxEff)
                   ? 'line-through'
                   : 'none',
             }"
@@ -104,11 +105,11 @@
           >
           <span
             v-if="
-              statsObject.deepMaxEff !== null &&
-              parseInt(statsObject.deepMaxEff) > parseInt(statsObject.maxEff)
+              statsObject.strongMaxEff !== null &&
+              parseInt(statsObject.strongMaxEff) > parseInt(statsObject.maxEff)
             "
             class="text-info"
-            >&nbsp;{{ statsObject.deepMaxEff }}%</span
+            >&nbsp;{{ statsObject.strongMaxEff }}%</span
           >
         </template>
         <span v-else>-</span>
@@ -264,7 +265,7 @@
           >run</span
         >
       </div>
-      <div>
+      <div v-if="statsRunDeepChain !== 'hidden'">
         ZiNi (DeepChain):
         <template v-if="statsObject.deepZini !== null">
           {{ statsObject.deepZini
@@ -275,7 +276,7 @@
           >
         </template>
         <span
-          v-else-if="!ziniRunnerActive"
+          v-else-if="!statsDeepChainRunnerState.active"
           class="text-info"
           style="text-decoration: underline; cursor: pointer"
           @click="game.board.stats.lateCalcDeepChainZini()"
@@ -284,12 +285,51 @@
         </span>
         <span v-else> running </span>
 
-        <div v-if="ziniRunnerActive" class="screenshot-hidden">
-          Progress: {{ ziniRunnerPercentageProgress }}<br />
-          Est. Duration: {{ ziniRunnerExpectedDuration }}<br />
-          Est. Finish: {{ ziniRunnerExpectedFinishTime }}<br />
+        <div v-if="statsDeepChainRunnerState.active" class="screenshot-hidden">
+          Progress: {{ statsDeepChainRunnerState.percentageProgress }}<br />
+          Est. Duration: {{ statsDeepChainRunnerState.expectedDuration }}<br />
+          Est. Finish: {{ statsDeepChainRunnerState.expectedFinishTime }}<br />
           <span
-            @click="game.board.stats.killDeepChainZiniRunner()"
+            @click="game.board.stats.killZiniRunners()"
+            class="text-info"
+            style="text-decoration: underline; cursor: pointer"
+          >
+            cancel
+          </span>
+        </div>
+      </div>
+      <div
+        v-if="!statsObject.attributes.partialBoard && statsRunDoms !== 'hidden'"
+      >
+        ZiNi (DOMS):
+        <template v-if="statsObject.domsZini !== null">
+          {{ statsObject.domsZini
+          }}<span
+            v-if="canShowZiniDiff(statsObject.domsZini)"
+            :class="['zini-diff', ziniDiffColourClass(statsObject.domsZini)]"
+            >{{ toZiniDiffString(statsObject.domsZini) }}</span
+          >
+        </template>
+        <span v-else-if="statsDomsRunnerState.active"> running </span>
+        <span v-else-if="statsObject.domsError" class="text-negative">
+          error
+          <q-tooltip>{{ statsObject.domsError }}</q-tooltip>
+        </span>
+        <span
+          v-else
+          class="text-info"
+          style="text-decoration: underline; cursor: pointer"
+          @click="game.board.stats.lateCalcDomsZini()"
+        >
+          run
+        </span>
+
+        <div v-if="statsDomsRunnerState.active" class="screenshot-hidden">
+          Candidates: {{ statsDomsRunnerState.candidates || "-" }}<br />
+          Est. Duration: {{ statsDomsRunnerState.expectedDuration }}<br />
+          Est. Finish: {{ statsDomsRunnerState.expectedFinishTime }}<br />
+          <span
+            @click="game.board.stats.killZiniRunners()"
             class="text-info"
             style="text-decoration: underline; cursor: pointer"
           >
@@ -518,6 +558,17 @@
                 <q-item-label>DeepChain Zini</q-item-label>
               </q-item-section>
             </q-item>
+
+            <q-item
+              v-if="!statsObject.attributes.partialBoard"
+              clickable
+              v-close-popup
+              @click="game.board.initOrPrepareDomsReplay()"
+            >
+              <q-item-section>
+                <q-item-label>DOMS</q-item-label>
+              </q-item-section>
+            </q-item>
           </q-list>
         </q-btn-dropdown>
         <q-btn
@@ -587,10 +638,10 @@ import {
   statsShowZiniDiff,
   variant,
   excellentEff,
-  ziniRunnerActive,
-  ziniRunnerExpectedDuration,
-  ziniRunnerExpectedFinishTime,
-  ziniRunnerPercentageProgress,
+  statsDeepChainRunnerState,
+  statsDomsRunnerState,
+  statsRunDeepChain,
+  statsRunDoms,
 } from "src/composables/useSettings";
 
 defineOptions({

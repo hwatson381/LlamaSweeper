@@ -1,6 +1,6 @@
 import Algorithms from "./Algorithms";
 import ChainZini from "./ChainZini";
-import DeepChainZiniRunner from "./DeepChainZiniRunner";
+import ZiniWorkerRunner from "./ZiniWorkerRunner";
 import CONSTANTS from "src/includes/Constants";
 
 import {
@@ -11,8 +11,11 @@ import {
   statsShowChain,
   statsShowWomZini,
   statsShowMaxEff,
-  ziniRunnerPercentageProgress,
+  statsDeepChainRunnerState,
+  statsDomsRunnerState,
 } from "src/composables/useSettings";
+
+const DOMS_MAX_STATES = 2000000;
 
 class BoardStats {
   constructor(minesArray, statsWorkerManager) {
@@ -412,6 +415,9 @@ class BoardStats {
 
     this.deepZini = null;
     this.deepZiniPath = null;
+    this.domsZini = null;
+    this.domsZiniPath = null;
+    this.domsError = false;
     this.womZini = null;
     this.womZiniPath = null;
     this.womHzini = null;
@@ -494,7 +500,7 @@ class BoardStats {
       statsObject.value.bbbvs = bbbvs.toFixed(3);
       statsObject.value.eff = Math.round(eff);
       statsObject.value.maxEff = null;
-      statsObject.value.deepMaxEff = null;
+      statsObject.value.strongMaxEff = null;
       statsObject.value.clicks = clicksObject;
       statsObject.value.eightZini = null;
       statsObject.value.gZini = null;
@@ -507,6 +513,8 @@ class BoardStats {
       statsObject.value.pttaLink = pttaLink;
       statsObject.value.optimalZiNiLink = optimalZiNiLink;
       statsObject.value.deepZini = null;
+      statsObject.value.domsZini = null;
+      statsObject.value.domsError = false;
       statsObject.value.stnb = stnb !== null ? stnb.toFixed(3) : null;
       statsObject.value.thrp = Math.round(thrp);
       statsObject.value.rqp = rqp.toFixed(3);
@@ -520,7 +528,7 @@ class BoardStats {
       statsObject.value.bbbvs = bbbvs.toFixed(3);
       statsObject.value.eff = Math.round(eff);
       statsObject.value.maxEff = null;
-      statsObject.value.deepMaxEff = null;
+      statsObject.value.strongMaxEff = null;
       statsObject.value.clicks = clicksObject;
       statsObject.value.eightZini = null;
       statsObject.value.gZini = null;
@@ -533,6 +541,8 @@ class BoardStats {
       statsObject.value.pttaLink = pttaLink;
       statsObject.value.optimalZiNiLink = optimalZiNiLink;
       statsObject.value.deepZini = null;
+      statsObject.value.domsZini = null;
+      statsObject.value.domsError = false;
       statsObject.value.stnb = stnb !== null ? stnb.toFixed(3) : null;
       statsObject.value.thrp = Math.round(thrp);
       statsObject.value.rqp = rqp.toFixed(3);
@@ -584,7 +594,10 @@ class BoardStats {
   }
 
   lateCalcDeepChainZini(completionCallback = false) {
-    this.ziniRunner = new DeepChainZiniRunner(
+    this.deepChainRunner?.killWorker();
+    this.deepChainRunner = new ZiniWorkerRunner(
+      "deepchain",
+      statsDeepChainRunnerState,
       {
         mines: this.mines,
         analysisType: "separate",
@@ -593,10 +606,8 @@ class BoardStats {
         ...(this.initialState !== null ? this.getStartChainInput() : {}),
       },
       {
-        onPercentageProgress: (percent) => {
-          ziniRunnerPercentageProgress.value = `${percent}%`;
-        },
         onCompleteRun: (result) => {
+          this.deepChainRunner = null;
           const adjusted = this.adjustChainResultForStart("deepchain", result);
           this.deepZini = adjusted.total;
           this.deepZiniPath = adjusted.clicks;
@@ -610,6 +621,72 @@ class BoardStats {
       },
       true
     );
+  }
+
+  //DOMS can't take a starting state, so it isn't run for partial boards
+  lateCalcDomsZini(completionCallback = false) {
+    if (this.initialState !== null) {
+      return;
+    }
+
+    this.domsRunner?.killWorker();
+    this.domsError = false;
+    statsObject.value.domsError = false;
+
+    //Same row-major layout as ZiNi Explorer's DOMS run
+    const width = this.mines.length;
+    const height = this.mines[0].length;
+    const mines = new Uint8Array(width * height);
+    for (let x = 0; x < width; x++) {
+      for (let y = 0; y < height; y++) {
+        mines[y * width + x] = this.mines[x][y] ? 1 : 0;
+      }
+    }
+
+    this.domsRunner = new ZiniWorkerRunner(
+      "doms",
+      statsDomsRunnerState,
+      {
+        width,
+        height,
+        mines,
+        maxStates: DOMS_MAX_STATES,
+        sweepOrder: "auto",
+        visualise: false,
+        randomState: false,
+        slow: false,
+        slowMs: 0,
+      },
+      {
+        onCompleteRun: (result) => {
+          this.domsRunner = null;
+          this.domsZini = result.totalClicks;
+          this.domsZiniPath = result.clicks;
+
+          this.updateMaxEffAndZiniDisplay();
+
+          if (completionCallback) {
+            completionCallback();
+          }
+        },
+        onError: (error) => {
+          this.domsRunner = null;
+          this.domsError =
+            error.kind === "state-limit"
+              ? "Exceeded max states"
+              : error.message || "DOMS failed";
+          statsObject.value.domsError = this.domsError;
+        },
+      },
+      true
+    );
+  }
+
+  killZiniRunners() {
+    this.deepChainRunner?.killWorker();
+    this.deepChainRunner = null;
+    this.domsRunner?.killWorker();
+    this.domsRunner = null;
   }
 
   async calcZinisForStatsPanel() {
@@ -728,9 +805,17 @@ class BoardStats {
 
     if (this.deepZini != null) {
       statsObject.value.deepZini = this.deepZini;
-      statsObject.value.deepMaxEff = (
+    }
+    if (this.domsZini != null) {
+      statsObject.value.domsZini = this.domsZini;
+    }
+
+    //Strong max eff only comes from the slow ZiNis, so bestZini (and the eff stat colouring) is unaffected
+    const strongZinis = [this.deepZini, this.domsZini].filter((z) => z != null);
+    if (strongZinis.length !== 0) {
+      statsObject.value.strongMaxEff = (
         (100 * this.partial3bv) /
-        this.deepZini
+        Math.min(...strongZinis)
       ).toFixed(0);
     }
   }
@@ -767,12 +852,6 @@ class BoardStats {
     //let stnb = (87.420 * (mode ** 2) - 155.829 * mode + 115.708) / ((estTime ** 1.7) / solved3bv / ((solved3bv / total3bv) ** 0.7));
 
     return stnb;
-  }
-
-  killDeepChainZiniRunner() {
-    if (this.ziniRunner) {
-      this.ziniRunner.killWorker();
-    }
   }
 
   addEndTime(time, isWin) {

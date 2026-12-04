@@ -16,8 +16,8 @@
       <span
         :style="{
           'text-decoration':
-            statsObject.deepMaxEff !== null &&
-            parseInt(statsObject.deepMaxEff) > parseInt(statsObject.maxEff)
+            statsObject.strongMaxEff !== null &&
+            parseInt(statsObject.strongMaxEff) > parseInt(statsObject.maxEff)
               ? 'line-through'
               : 'none',
         }"
@@ -25,11 +25,11 @@
       >
       <span
         v-if="
-          statsObject.deepMaxEff !== null &&
-          parseInt(statsObject.deepMaxEff) > parseInt(statsObject.maxEff)
+          statsObject.strongMaxEff !== null &&
+          parseInt(statsObject.strongMaxEff) > parseInt(statsObject.maxEff)
         "
         class="text-info"
-        >&nbsp;{{ statsObject.deepMaxEff }}%</span
+        >&nbsp;{{ statsObject.strongMaxEff }}%</span
       >
     </div>
   </div>

@@ -24,16 +24,86 @@
     <div v-else class="fill-panel">
       <div class="fill-slider-row">
         <q-slider
-          v-model="editFillPercent"
+          :model-value="fillCount"
           :min="0"
-          :max="100"
+          :max="fillTotal"
           :step="1"
           color="green"
           :dark="false"
           class="q-px-sm"
-          @update:model-value="(val) => boardEdit.fillSelectionPercentage(val)"
+          @update:model-value="setFillCount"
         />
-        <span class="fill-percent-label">{{ editFillPercent }}%</span>
+        <q-chip
+          square
+          dense
+          clickable
+          color="white"
+          text-color="black"
+          class="fill-chip fill-percent-chip"
+        >
+          {{ fillPercentLabel }}
+          <q-popup-edit
+            :model-value="fillPercentRounded"
+            auto-save
+            :dark="false"
+            class="fill-popup"
+            :validate="isValidNumber"
+            @save="setFillPercent"
+            v-slot="scope"
+          >
+            <q-input
+              v-model="scope.value"
+              inputmode="decimal"
+              suffix="%"
+              filled
+              dense
+              autofocus
+              hide-bottom-space
+              bg-color="white"
+              color="black"
+              :dark="false"
+              style="width: 90px"
+              @focus="(event) => event.target.select()"
+              @keyup.enter="scope.set"
+            />
+          </q-popup-edit>
+        </q-chip>
+        <q-chip
+          square
+          dense
+          clickable
+          color="white"
+          text-color="black"
+          class="fill-chip fill-count-chip"
+        >
+          {{ fillCount }}
+          <q-popup-edit
+            :model-value="fillCount"
+            auto-save
+            :dark="false"
+            class="fill-popup"
+            :validate="isValidNumber"
+            @save="setFillCountFromInput"
+            v-slot="scope"
+          >
+            <q-input
+              v-model="scope.value"
+              type="number"
+              :min="0"
+              :max="fillTotal"
+              filled
+              dense
+              autofocus
+              hide-bottom-space
+              bg-color="white"
+              color="black"
+              :dark="false"
+              style="width: 90px"
+              @focus="(event) => event.target.select()"
+              @keyup.enter="scope.set"
+            />
+          </q-popup-edit>
+        </q-chip>
       </div>
       <div class="fill-buttons-row">
         <q-btn
@@ -53,7 +123,7 @@
           color="white"
           text-color="black"
           icon="refresh"
-          @click="boardEdit.fillSelectionPercentage(editFillPercent)"
+          @click="boardEdit.fillSelectionMines(fillCount)"
         >
           <q-tooltip :delay="500">Refresh mines</q-tooltip>
         </q-btn>
@@ -93,27 +163,46 @@ body.body--dark .edit-selection-box {
 
 .fill-panel {
   grid-column: 1 / -1;
-  width: 174px;
+  width: 250px;
 }
 
 .fill-slider-row {
   display: flex;
   align-items: center;
+  gap: 4px;
 }
 
 .fill-slider-row .q-slider {
   flex: 1;
+  min-width: 60px;
 }
 
-.fill-percent-label {
-  min-width: 36px;
-  text-align: right;
-  color: black;
+.fill-chip {
+  justify-content: center;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.fill-percent-chip {
+  min-width: 66px;
+}
+
+.fill-count-chip {
+  min-width: 46px;
 }
 
 .fill-buttons-row {
   display: flex;
   gap: 4px;
+}
+</style>
+
+<!-- Unscoped as the popup renders in a portal outside this component -->
+<style>
+.fill-popup {
+  background-color: #d3d3d3;
+  box-shadow: 3px 4px 10px #000000cc;
+  padding: 4px;
 }
 </style>
 
@@ -136,6 +225,50 @@ defineOptions({
 
 const game = inject("game");
 const boardEdit = computed(() => game.board.boardEdit);
+
+const fillCount = ref(0);
+const fillTotal = ref(0);
+const fillPercentValue = computed(() =>
+  fillTotal.value ? (fillCount.value / fillTotal.value) * 100 : 0
+);
+//2 d.p. is exact for the largest (100x100) board, where one mine is 0.01%
+const fillPercentRounded = computed(() =>
+  Number(fillPercentValue.value.toFixed(2))
+);
+const fillPercentLabel = computed(() => fillPercentRounded.value + "%");
+
+function isValidNumber(value) {
+  return String(value).trim() !== "" && Number.isFinite(Number(value));
+}
+
+function openFillPanel() {
+  fillTotal.value = boardEdit.value.getSelectionCellCount();
+  //Not written back to editFillPercent, so only a user edit changes the remembered density
+  fillCount.value = Math.round((fillTotal.value * editFillPercent.value) / 100);
+  boardEdit.value.openFillPanel(fillCount.value);
+}
+
+function setFillCount(count) {
+  fillCount.value = count;
+  if (fillTotal.value) {
+    editFillPercent.value = (count / fillTotal.value) * 100;
+  }
+  boardEdit.value.fillSelectionMines(count);
+}
+
+function setFillCountFromInput(value) {
+  setFillCount(
+    Math.max(0, Math.min(fillTotal.value, Math.round(Number(value))))
+  );
+}
+
+function setFillPercent(percent) {
+  const clamped = Math.max(0, Math.min(100, Number(percent)));
+  fillCount.value = Math.round((fillTotal.value * clamped) / 100);
+  //The typed value is remembered rather than the rounded count's percentage
+  editFillPercent.value = clamped;
+  boardEdit.value.fillSelectionMines(fillCount.value);
+}
 
 const GREEN = "light-green-2";
 const BLUE = "light-blue-2";
@@ -202,7 +335,7 @@ const allButtons = computed(() => ({
     color: ORANGE,
     icon: "percent",
     tooltip: "Fill percentage",
-    action: () => boardEdit.value.openFillPanel(editFillPercent.value),
+    action: openFillPanel,
   },
   markStart: {
     color: YELLOW,

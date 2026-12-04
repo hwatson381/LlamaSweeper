@@ -7,6 +7,7 @@ import {
   coordsUseLetters,
   coordsUseInvertedY,
   coordsUseZeroIndexing,
+  coordsOnAllBorders,
   boardHorizontalPadding,
   boardTopPadding,
   boardBottomPadding,
@@ -270,6 +271,20 @@ class BoardRenderer {
         i * this.board.tileSize;
 
       ctx.fillText(this.coordIndexToText(i, true), xPos, yPos, maxWidth);
+
+      if (coordsOnAllBorders.value) {
+        const bottomYPos =
+          boardTopPadding.value +
+          this.board.height * this.board.tileSize +
+          boardBottomPadding.value / 2;
+
+        ctx.fillText(
+          this.coordIndexToText(i, true),
+          xPos,
+          bottomYPos,
+          maxWidth
+        );
+      }
     }
 
     //Vertical coords
@@ -284,6 +299,20 @@ class BoardRenderer {
       const xPos = boardHorizontalPadding.value / 2;
 
       ctx.fillText(this.coordIndexToText(i, false), xPos, yPos, maxWidth);
+
+      if (coordsOnAllBorders.value) {
+        const rightXPos =
+          boardHorizontalPadding.value +
+          this.board.width * this.board.tileSize +
+          boardHorizontalPadding.value / 2;
+
+        ctx.fillText(
+          this.coordIndexToText(i, false),
+          rightXPos,
+          yPos,
+          maxWidth
+        );
+      }
     }
   }
 

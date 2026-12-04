@@ -143,14 +143,14 @@
           v-if="
             variant === 'zini explorer' &&
             !isCurrentlyEditModeDisplay &&
-            !ziniRunnerActive &&
+            !ziniExploreRunnerState.active &&
             !replayIsShown
           "
           class="side-panel"
         />
 
         <DeepChainRunnerPanel
-          v-if="variant === 'zini explorer' && ziniRunnerActive"
+          v-if="variant === 'zini explorer' && ziniExploreRunnerState.active"
           class="side-panel"
         />
       </div>
@@ -361,7 +361,7 @@ import {
   replaySpeedMultiplier,
   replayIsPanning,
   replayIsInputting,
-  ziniRunnerActive,
+  ziniExploreRunnerState,
   keyboardClickDigKey,
   keyboardClickFlagKey,
   filterStyleProperty,
@@ -686,8 +686,8 @@ class Game {
     this.board.boardRenderer.clearTimerTimeout();
     this.board.saveGameIfRunning();
     this.board.stopUrlWatch();
-    this.board.ziniExplore?.killDeepChainZiniRunner();
-    this.board.stats?.killDeepChainZiniRunner();
+    this.board.ziniExplore?.killZiniRunner();
+    this.board.stats?.killZiniRunners();
 
     this.board?.replay?.pause();
   }

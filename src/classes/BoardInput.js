@@ -147,7 +147,11 @@ class BoardInput {
     this.lastClientCoords.clientY = event.clientY;
 
     if (this.board.gameStage === "edit") {
-      this.setEditMoveCursor(!isLeave && this.isEventOverEditSelection(event));
+      this.setEditMoveCursor(
+        !isLeave &&
+          !this.board.boardEdit.fillPanelBackup &&
+          this.isEventOverEditSelection(event)
+      );
     }
 
     if (
@@ -911,7 +915,12 @@ class BoardInput {
       if (this.editPendingTap === tap) {
         this.editPendingTap = null;
       }
-      if (tap.valid && !tap.scrolled && this.board.boardEdit.session) {
+      if (
+        tap.valid &&
+        !tap.scrolled &&
+        this.board.boardEdit.session &&
+        !this.board.boardEdit.fillPanelBackup
+      ) {
         this.board.boardEdit.closeSelection();
       }
     });

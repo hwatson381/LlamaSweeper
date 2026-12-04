@@ -248,6 +248,30 @@
                 @open-dialog="openHelpDialog"
               />
             </div>
+            <div class="setting-row">
+              <q-select
+                class="q-mx-md q-mb-md"
+                outlined
+                options-dense
+                dense
+                transition-duration="100"
+                input-debounce="0"
+                v-model="statsRunDoms"
+                style="width: 175px; flex-shrink: 0"
+                :options="deepChainOptions"
+                emit-value
+                map-options
+                stack-label
+                label="Run DOMS"
+              />
+              <SettingHelp
+                mode="dialog"
+                title="Run DOMS"
+                description="When to automatically run DOMS, an algorithm that is guaranteed to find the optimal minimum click solution. Very fast, but may run out of memory on very large boards."
+                :options="deepChainHelpOptions"
+                @open-dialog="openHelpDialog"
+              />
+            </div>
             <div class="setting-row q-mb-sm">
               <q-checkbox
                 v-model="statsShowZiniDiff"
@@ -934,6 +958,13 @@
                 @open-dialog="openHelpDialog"
               />
             </div>
+            <div class="setting-row q-mb-sm">
+              <q-checkbox v-model="hideHintButton" label="Hide hint button" />
+              <SettingHelp
+                title="Hide hint button"
+                description="Disables hint functionality during a game (e.g. for religious reasons). The H key shortcut can still be used once a game has ended."
+              />
+            </div>
           </q-card-section>
         </q-card>
       </q-expansion-item>
@@ -1031,6 +1062,7 @@ import {
   statsShowWomZiniFix,
   statsShowMaxEff,
   statsRunDeepChain,
+  statsRunDoms,
   statsShowStnb,
   statsShowThrp,
   statsShowRqp,
@@ -1046,6 +1078,7 @@ import {
   autoHintDelay,
   autoHintVariants,
   autoHintBackdrop,
+  hideHintButton,
   quickPaintInitialOnlyMines,
   quickPaintMinimalMode,
   quickPaintOnlyTrivialLogic,
@@ -1111,6 +1144,7 @@ const deepChainOptions = [
   { label: "Any win", value: "any win" },
   { label: "Any win/lose", value: "any always" },
   { label: "Never", value: "never" },
+  { label: "Never (hide)", value: "hidden" },
 ];
 const deepChainHelpOptions = [
   {
@@ -1126,6 +1160,10 @@ const deepChainHelpOptions = [
   {
     label: "Never",
     description: 'Only when you click "run" in the stats panel.',
+  },
+  {
+    label: "Never (hide)",
+    description: "Fully hidden (doesn't even show option to run)",
   },
 ];
 const touchScrollOptions = [

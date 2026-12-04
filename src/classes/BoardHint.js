@@ -12,6 +12,7 @@ import {
   autoHintDelay,
   autoHintVariants,
   autoHintBackdrop,
+  hideHintButton,
   showQuickPaintOptions,
 } from "src/composables/useSettings";
 
@@ -26,6 +27,11 @@ class BoardHint {
   toggleHint() {
     if (!["running", "lost", "won", "replay"].includes(this.board.gameStage)) {
       window.alert("Hints can't be used at this stage of the game");
+      return;
+    }
+
+    if (hideHintButton.value && this.board.gameStage === "running") {
+      window.alert("Hints disabled. Check settings.");
       return;
     }
 

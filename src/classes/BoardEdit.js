@@ -217,8 +217,8 @@ class BoardEdit {
 
   beginDrag(tileX, tileY) {
     //Returns true if the drag was captured. Caller redraws.
-    if (!this.board.checkCoordsInBounds(tileX, tileY)) {
-      return false;
+    if (this.fillPanelBackup || !this.board.checkCoordsInBounds(tileX, tileY)) {
+      return false; //The fill panel must be accepted or discarded before the board can be used
     }
 
     const tool = editTool.value;
@@ -740,7 +740,24 @@ class BoardEdit {
     this.board.boardRenderer.draw();
   }
 
-  openFillPanel(percent) {
+  getSelectionCellCount() {
+    if (!this.session) {
+      return 0;
+    }
+
+    const floating = this.session.floating;
+    let count = 0;
+    for (let i = 0; i < floating.w; i++) {
+      for (let j = 0; j < floating.h; j++) {
+        if (floating.mask[i][j]) {
+          count++;
+        }
+      }
+    }
+    return count;
+  }
+
+  openFillPanel(mineCount) {
     if (!this.session) {
       return;
     }
@@ -748,11 +765,11 @@ class BoardEdit {
     this.fillPanelBackup = this.session.floating.mines.map((column) =>
       column.slice()
     );
-    this.fillSelectionPercentage(percent);
+    this.fillSelectionMines(mineCount);
   }
 
-  fillSelectionPercentage(percent) {
-    //Re-randomises every time, so the mines move around as the percentage changes
+  fillSelectionMines(mineCount) {
+    //Re-randomises every time, so the mines move around as the count changes
     if (!this.session) {
       return;
     }
@@ -768,7 +785,6 @@ class BoardEdit {
     }
 
     Algorithms.fisherYatesArrayShuffle(cells);
-    const mineCount = Math.round((cells.length * percent) / 100);
     cells.forEach(([i, j], index) => {
       floating.mines[i][j] = index < mineCount;
     });
@@ -1061,7 +1077,7 @@ class BoardEdit {
     analyseLastAlgorithm.value = "Custom";
 
     if (board.variant === "zini explorer" && (sizeChanged || clearPath)) {
-      board.ziniExplore.killDeepChainZiniRunner();
+      board.ziniExplore.killZiniRunner();
       board.ziniExplore.clearCurrentPath();
     }
 
@@ -1074,8 +1090,8 @@ class BoardEdit {
 
   handleEditClick(tileX, tileY) {
     //Click on the edit board - typically will toggle a mine
-    if (!this.board.checkCoordsInBounds(tileX, tileY)) {
-      return; //just incase
+    if (this.fillPanelBackup || !this.board.checkCoordsInBounds(tileX, tileY)) {
+      return; //Out of bounds just in case, or the fill panel is open
     }
 
     this.pushUndoSnapshot();

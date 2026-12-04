@@ -1,45 +1,33 @@
 import Utils from "./Utils";
 import { Dialog } from "quasar";
-import {
-  ziniRunnerActive,
-  ziniRunnerTitle,
-  ziniRunnerExpectedDuration,
-  ziniRunnerExpectedFinishTime,
-  ziniRunnerIterationsDisplay,
-  ziniRunnerCandidatesDisplay,
-  ziniRunnerStatesDisplay,
-  ziniRunnerPercentageProgress,
-} from "src/composables/useSettings";
+import { resetZiniRunnerState } from "src/composables/useSettings";
 
-//Class to manage running inclusion exclusion zini (or DOMS), and interfacing with web workers
-class DeepChainZiniRunner {
+//Runs a slow ZiNi algorithm (DeepChain or DOMS) in a web worker.
+//Progress is written to runnerState (from createZiniRunnerState) so separate runners can run at the same time.
+class ZiniWorkerRunner {
   constructor(
-    inclusionExclusionParameters,
+    workerType,
+    runnerState,
+    parameters,
     progressCallbacks,
-    deepReportProgress,
-    workerType = "deepchain"
+    reportProgress
   ) {
-    this.inclusionExclusionParameters = inclusionExclusionParameters;
+    this.runnerState = runnerState;
     this.progressCallbacks = progressCallbacks;
-    this.deepReportProgress = deepReportProgress;
+    this.reportProgress = reportProgress;
 
     if (!window.Worker) {
       alert("Web workers not supported, please contact Llama if this happens.");
-      throw new Error("Web workers not support for inclusion exclusion zini.");
+      throw new Error("Web workers not supported for slow ZiNi algorithms.");
     }
 
     const isDoms = workerType === "doms";
 
-    ziniRunnerActive.value = true;
-    ziniRunnerTitle.value = isDoms
+    resetZiniRunnerState(runnerState);
+    runnerState.active = true;
+    runnerState.title = isDoms
       ? "Running DOMS (Optimal)"
       : "Running DeepChain ZiNi";
-    ziniRunnerExpectedDuration.value = "calculating...";
-    ziniRunnerExpectedFinishTime.value = "calculating...";
-    ziniRunnerIterationsDisplay.value = "";
-    ziniRunnerCandidatesDisplay.value = "";
-    ziniRunnerStatesDisplay.value = "";
-    ziniRunnerPercentageProgress.value = "0%";
 
     //Vite needs literal worker URLs to bundle them
     if (isDoms) {
@@ -75,8 +63,8 @@ class DeepChainZiniRunner {
     //payload and only send it once the worker posts back "worker-ready".
     this.beginPayload = {
       command: "begin",
-      parameters: inclusionExclusionParameters,
-      deepReportProgress: deepReportProgress,
+      parameters,
+      deepReportProgress: reportProgress,
     };
   }
 
@@ -123,13 +111,13 @@ class DeepChainZiniRunner {
   }
 
   timingRunDone(timingRun) {
-    ziniRunnerExpectedDuration.value = Utils.formatTime(timingRun);
-    ziniRunnerExpectedFinishTime.value = Utils.timeInFuture(timingRun);
+    this.runnerState.expectedDuration = Utils.formatTime(timingRun);
+    this.runnerState.expectedFinishTime = Utils.timeInFuture(timingRun);
   }
 
   etaUpdate(totalSeconds, remainingSeconds) {
-    ziniRunnerExpectedDuration.value = Utils.formatTime(totalSeconds);
-    ziniRunnerExpectedFinishTime.value = Utils.timeInFuture(remainingSeconds);
+    this.runnerState.expectedDuration = Utils.formatTime(totalSeconds);
+    this.runnerState.expectedFinishTime = Utils.timeInFuture(remainingSeconds);
   }
 
   updateBoardProgress(clicks) {
@@ -139,6 +127,7 @@ class DeepChainZiniRunner {
   }
 
   updatePercentageProgress(percentage) {
+    this.runnerState.percentageProgress = `${percentage}%`;
     if (this.progressCallbacks && this.progressCallbacks.onPercentageProgress) {
       this.progressCallbacks.onPercentageProgress(percentage);
     }
@@ -147,13 +136,13 @@ class DeepChainZiniRunner {
   //DeepChain sends a preformatted `iterations` string, DOMS sends `candidates` and `states` separately
   updateIterationDisplay({ iterations, candidates, states }) {
     if (iterations !== undefined) {
-      ziniRunnerIterationsDisplay.value = iterations;
+      this.runnerState.iterations = iterations;
     }
     if (candidates) {
-      ziniRunnerCandidatesDisplay.value = `${candidates.processed}/${candidates.total}`;
+      this.runnerState.candidates = `${candidates.processed}/${candidates.total}`;
     }
     if (states !== undefined) {
-      ziniRunnerStatesDisplay.value = states.toLocaleString();
+      this.runnerState.states = states.toLocaleString();
     }
   }
 
@@ -165,7 +154,7 @@ class DeepChainZiniRunner {
     console.log(`Finished in ${durationSeconds.toFixed(3)} seconds`);
     console.log(result);
     this.worker.terminate();
-    ziniRunnerActive.value = false;
+    this.runnerState.active = false;
     if (this.progressCallbacks && this.progressCallbacks.onCompleteRun) {
       this.progressCallbacks.onCompleteRun(result);
     }
@@ -173,7 +162,7 @@ class DeepChainZiniRunner {
 
   errorRun(error) {
     this.worker.terminate();
-    ziniRunnerActive.value = false;
+    this.runnerState.active = false;
     if (this.progressCallbacks && this.progressCallbacks.onError) {
       this.progressCallbacks.onError(error);
     }
@@ -181,8 +170,8 @@ class DeepChainZiniRunner {
 
   killWorker() {
     this.worker.terminate();
-    ziniRunnerActive.value = false;
+    this.runnerState.active = false;
   }
 }
 
-export default DeepChainZiniRunner;
+export default ZiniWorkerRunner;

@@ -80,3 +80,5 @@ like grab a whole section and move it to the left or something or change the boa
 Drag clicking to place multiple mines?
 
 Have a setting on eff boards for auto-opening all 4 corners?
+
+Add BMS inspired mode for quickpaint (highlighting areas with different colours)
