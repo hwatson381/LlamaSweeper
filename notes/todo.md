@@ -626,9 +626,9 @@ But ongoingTouches doesn't store the identifier in this way (instead it uses it 
 Consider having llama svg next to "board editor" and "zini explorer" in the "open in" options
 
 Addings DOMS stats -
-DOMS "watch" replay order looks weird
+[done] DOMS "watch" replay order looks weird
 
 Add to external resources page:
-https://sigmasagittari.github.io/mss-engine/
+[done] https://sigmasagittari.github.io/mss-engine/
 
 Review DOMS performance notes

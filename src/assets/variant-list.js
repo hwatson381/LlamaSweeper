@@ -91,10 +91,10 @@ let variantList = [
   {
     name: "Open Minesweeper",
     url: "https://openms.top/#/",
-    desc: "This is a new modern minesweeper website under active development. It has a ranking with support for several different clones including metasweeper. It also has a section for guides. The website is created by a team of mostly Chinese minesweeper players, although it supports several languages.",
+    desc: "This is a new modern minesweeper website under active development. It has a diverse variety of rankings with support for several different clones including metasweeper. It also has a section for guides. The site also runs regular tournaments including Golden Sheep Cup, and has minigames for practising aim and pattern recognition. The website is created by a team of mostly Chinese minesweeper players, although it supports several languages.",
     image: "/img/variants/openms.png",
-    tags: ["informational"],
-    rating: 3.6,
+    tags: ["informational", "game"],
+    rating: 3.9,
     popularity: 1,
   },
   {
@@ -546,6 +546,15 @@ let variantList = [
     tags: ["community", "informational"],
     rating: 0,
     popularity: 3,
+  },
+  {
+    name: "mss engine",
+    url: "https://sigmasagittari.github.io/mss-engine/",
+    desc: "A winrate and throughput solver for minesweeper. Winrate performance is comparable with that of DavidNHill JS Minesweeper Solver. The throughput solver is frequently able to find the best move on beginner efficiency for meeting a target threshold.",
+    image: "/img/variants/mss.png",
+    tags: ["tool"],
+    rating: 4.4,
+    popularity: 1,
   },
 ];
 

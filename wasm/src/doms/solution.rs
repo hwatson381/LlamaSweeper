@@ -1,7 +1,7 @@
 //! Turning a chosen chord set into an ordered, validated click sequence.
 //!
-//! Click order: every flag first, then each chain (seed left click followed by its chords in BFS
-//! order), then a left click for each 3BV unit no chain solved.
+//! Click order: each chain (seed left click, then its chords in BFS order, with each mine flagged
+//! just before the first chord that needs it), then a left click for each 3BV unit no chain solved.
 
 use super::model::ChordModel;
 use super::DomsError;
@@ -182,7 +182,7 @@ fn validate_clicks(model: &ChordModel, clicks: &[(ClickType, usize)]) -> Result<
     for &(click_type, cell) in clicks {
         match click_type {
             ClickType::Flag => {
-                if !model.mines[cell] || revealed[cell] {
+                if !model.mines[cell] || revealed[cell] || flagged[cell] {
                     return invalid("illegal flag");
                 }
                 flagged[cell] = true;
@@ -242,11 +242,21 @@ pub fn construct_solution(
         }
     }
 
-    let mut clicks: Vec<(ClickType, usize)> = evaluation.flags.iter().map(|&mine| (ClickType::Flag, mine)).collect();
+    let mut clicks: Vec<(ClickType, usize)> = Vec::with_capacity(evaluation.total_clicks);
+    let mut flagged = vec![false; model.height * model.width];
     for chain in &evaluation.chains {
         let order = chain_chord_order(model, chain)?;
         clicks.push((ClickType::NF, model.candidate_cells[order[0]]));
-        clicks.extend(order.iter().map(|&candidate| (ClickType::Chord, model.candidate_cells[candidate])));
+        for &candidate in &order {
+            let cell = model.candidate_cells[candidate];
+            for &other in &model.adjacent_cells[cell] {
+                if model.mines[other] && !flagged[other] {
+                    flagged[other] = true;
+                    clicks.push((ClickType::Flag, other));
+                }
+            }
+            clicks.push((ClickType::Chord, cell));
+        }
     }
     clicks.extend(
         evaluation
